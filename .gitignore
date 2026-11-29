@@ -1,0 +1,10 @@
+# Datos de Kaggle: no se suben, se descargan con datos/descargar.py
+datos/raw/
+datos/procesados/
+kaggle.json
+
+# Entorno y temporales
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
