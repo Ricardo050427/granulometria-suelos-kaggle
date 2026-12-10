@@ -40,23 +40,72 @@ def cargar_foto_escala_fisica(ruta: str, ppm_efectivo: float, ppm_objetivo: floa
     return img
 
 
-def transformaciones_entrenamiento(tam: int = TAM_PARCHE) -> T.Compose:
+class Rotar90:
+    """Gira 0, 90, 180 o 270 grados. Con ángulos cualquiera quedaban esquinas negras en el parche
+    que en las fotos reales no existen."""
+
+    def __call__(self, img: Image.Image) -> Image.Image:
+        k = np.random.randint(4)
+        giros = [None, Image.Transpose.ROTATE_90, Image.Transpose.ROTATE_180, Image.Transpose.ROTATE_270]
+        return img if k == 0 else img.transpose(giros[k])
+
+
+class AchicarYAgrandar:
+    """Achica el parche y lo vuelve a su tamaño: pierde detalle fino como pasa al reescalar fotos."""
+
+    def __init__(self, factor_min: float = 0.5, factor_max: float = 0.9):
+        self.factor_min, self.factor_max = factor_min, factor_max
+
+    def __call__(self, img: Image.Image) -> Image.Image:
+        f = np.random.uniform(self.factor_min, self.factor_max)
+        chico = img.resize((max(8, round(img.width * f)), max(8, round(img.height * f))), Image.Resampling.BILINEAR)
+        return chico.resize(img.size, Image.Resampling.BILINEAR)
+
+
+class CompresionJPEG:
+    """Guarda el parche en JPEG con una calidad al azar (cada cámara/app comprime distinto)."""
+
+    def __init__(self, calidad_min: int = 50, calidad_max: int = 95):
+        self.calidad_min, self.calidad_max = calidad_min, calidad_max
+
+    def __call__(self, img: Image.Image) -> Image.Image:
+        import io
+
+        buf = io.BytesIO()
+        img.save(buf, "JPEG", quality=int(np.random.randint(self.calidad_min, self.calidad_max + 1)))
+        buf.seek(0)
+        return Image.open(buf).convert("RGB")
+
+
+def transformaciones_entrenamiento(tam: int = TAM_PARCHE, degradar: bool = True) -> T.Compose:
     """Augmentation pensado para el cambio de cámara (Android -> iPhone).
 
     - Escala +-15%: el ppm de cada cámara no es exacto, así la red no se casa con un tamaño.
     - Giros y volteos: el suelo no tiene "arriba", cualquier orientación vale.
+    - Degradar (achicar/agrandar, JPEG, blur): con redes congeladas vi que las fotos de iPhone
+      se ven distintas para la red pero no por color ni nitidez, y corregir las fotos de prueba
+      a mano salió peor (experimentos.csv). Mejor que la red aprenda a no fijarse en eso.
     - ColorJitter fuerte: los iPhone tienen otro balance de blancos y brillo (ver EDA sección 5).
     """
-    return T.Compose([
+    pasos = [
         T.RandomResizedCrop(tam, scale=(0.75, 1.0), ratio=(0.9, 1.1)),
         T.RandomHorizontalFlip(),
         T.RandomVerticalFlip(),
-        T.RandomApply([T.RandomRotation(90)], p=0.5),
+        Rotar90(),
+    ]
+    if degradar:
+        pasos += [
+            T.RandomApply([AchicarYAgrandar()], p=0.4),
+            T.RandomApply([T.GaussianBlur(5, sigma=(0.1, 1.2))], p=0.3),
+            T.RandomApply([CompresionJPEG()], p=0.5),
+        ]
+    pasos += [
         T.ColorJitter(brightness=0.3, contrast=0.3, saturation=0.3, hue=0.05),
         T.RandomGrayscale(p=0.1),
         T.ToTensor(),
         T.Normalize(MEDIA_IMAGENET, STD_IMAGENET),
-    ])
+    ]
+    return T.Compose(pasos)
 
 
 def transformaciones_evaluacion() -> T.Compose:
@@ -290,6 +339,7 @@ def entrenar_modelo(
     lr_red: float = 2e-5,
     lr_cabeza: float = 1e-3,
     peso_decay: float = 0.05,
+    degradar: bool = True,
     semilla: int = 42,
     verbose: bool = True,
 ) -> ModeloCurva:
@@ -297,6 +347,7 @@ def entrenar_modelo(
 
     La red usa un learning rate mucho más chico que la cabeza para no "olvidar"
     lo que aprendió en ImageNet (con 24 muestras es muy fácil arruinarla).
+    Con degradar=False se entrena sin el augmentation de achicar/JPEG/blur (para comparar).
     """
     from torch.utils.data import DataLoader
 
@@ -306,7 +357,10 @@ def entrenar_modelo(
     torch.manual_seed(semilla)
     dispositivo = elegir_dispositivo()
 
-    ds = ParchesSuelo(catalogo, etiquetas, parches_por_foto=parches_por_foto)
+    ds = ParchesSuelo(
+        catalogo, etiquetas, parches_por_foto=parches_por_foto,
+        transform=transformaciones_entrenamiento(degradar=degradar),
+    )
     dl = DataLoader(ds, batch_size=tam_lote, shuffle=True, drop_last=len(ds) > tam_lote)
 
     modelo = ModeloCurva(nombre).to(dispositivo)
