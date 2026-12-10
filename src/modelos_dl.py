@@ -236,8 +236,13 @@ def elegir_dispositivo() -> torch.device:
 
 def tipo_precision_mixta() -> torch.dtype:
     """bfloat16 si la GPU lo soporta (Ampere en adelante: mi 3050 Ti, L4, A100).
-    Las T4 de Colab no lo soportan, ahí uso float16 (con GradScaler al entrenar)."""
-    if torch.cuda.is_available() and torch.cuda.is_bf16_supported():
+    Las T4 de Colab no lo soportan, ahí uso float16 (con GradScaler al entrenar).
+
+    Ojo: no uso torch.cuda.is_bf16_supported() porque en versiones nuevas dice que sí en la
+    T4 (cuenta la emulación) y luego la convolución truena con "unable to find an engine".
+    Reviso la generación de la GPU: bfloat16 de verdad es desde capacidad 8.0 (Ampere).
+    """
+    if torch.cuda.is_available() and torch.cuda.get_device_capability()[0] >= 8:
         return torch.bfloat16
     return torch.float16
 
