@@ -21,7 +21,8 @@ if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
 from src.config import DIR_DATOS_PROCESADOS, SEMILLA, fijar_semillas
-from src.datos import COLUMNAS_TAMICES, cargar_etiquetas
+from src.datos import COLUMNAS_TAMICES, cargar_etiquetas, construir_catalogo_imagenes
+from src.linea_base import construir_matriz_atributos
 from src.metricas import evaluar_mae_curvas
 from src.validacion import agregar_y_evaluar_por_muestra, iterar_logo_fotos
 
@@ -142,6 +143,44 @@ def comparar_modelos() -> pd.DataFrame:
         filas.append({"modelo": nombre, "emd": emd, "mae": mae})
         print(f"  {nombre}: EMD={emd:.4f} | MAE={mae:.4f}", flush=True)
 
+    return pd.DataFrame(filas).sort_values("emd").reset_index(drop=True)
+
+
+def cargar_atributos_combinados() -> tuple[np.ndarray, pd.DataFrame, pd.DataFrame]:
+    """Concatena los 16 atributos de linea_base.py (Ricardo) con los 236 de atributos.py.
+
+    Devuelve (X_comb, fotos, etiquetas). Verifica que ambas matrices estén en el
+    mismo orden de fotos antes de concatenar.
+    """
+    catalogo = construir_catalogo_imagenes("train")
+    X_ric = construir_matriz_atributos(catalogo)
+    X_mio, fotos = cargar_atributos("train")
+    if not (catalogo["archivo"].to_numpy() == fotos["foto"].to_numpy()).all():
+        raise ValueError("Las matrices no están en el mismo orden de fotos.")
+    X_comb = np.hstack([X_ric, X_mio])
+    return X_comb, fotos, cargar_etiquetas()
+
+
+def comparar_combinado() -> pd.DataFrame:
+    """Evalúa Ridge y ElasticNet sobre los 252 atributos combinados (16 + 236)."""
+    fijar_semillas()
+    X, fotos, etiquetas = cargar_atributos_combinados()
+    print(f"Atributos combinados: {X.shape}")
+
+    candidatos = {
+        "ridge_a0.1": make_pipeline(StandardScaler(), Ridge(alpha=0.1)),
+        "ridge_a10": make_pipeline(StandardScaler(), Ridge(alpha=10.0)),
+        "elasticnet": make_pipeline(
+            StandardScaler(),
+            MultiOutputRegressor(ElasticNet(alpha=1.0, l1_ratio=0.5, max_iter=5000)),
+        ),
+    }
+    filas = []
+    Y = construir_objetivos(fotos, etiquetas)
+    for nombre, modelo in candidatos.items():
+        emd, mae, _ = evaluar_logo(modelo, X, Y, fotos, etiquetas)
+        filas.append({"modelo": nombre, "emd": emd, "mae": mae})
+        print(f"  {nombre}: EMD={emd:.4f} | MAE={mae:.4f}", flush=True)
     return pd.DataFrame(filas).sort_values("emd").reset_index(drop=True)
 
 
