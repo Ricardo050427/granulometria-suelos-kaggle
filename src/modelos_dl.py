@@ -185,12 +185,18 @@ def elegir_dispositivo() -> torch.device:
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
-def crear_extractor(nombre: str = "convnext_tiny.fb_in22k", dispositivo: torch.device | None = None):
-    """Carga una red preentrenada de timm sin su capa de clasificación (num_classes=0)."""
+def crear_extractor(nombre: str = "convnext_tiny.fb_in22k", dispositivo: torch.device | None = None, **kwargs_timm):
+    """Carga una red preentrenada de timm sin su capa de clasificación (num_classes=0).
+
+    kwargs_timm pasa opciones extra a timm; por ejemplo DINOv2 viene para 518 px y
+    con dynamic_img_size=True acepta mis parches de 224.
+    """
     import timm
 
     dispositivo = dispositivo or elegir_dispositivo()
-    red = timm.create_model(nombre, pretrained=True, num_classes=0)
+    if "dinov2" in nombre:
+        kwargs_timm.setdefault("dynamic_img_size", True)
+    red = timm.create_model(nombre, pretrained=True, num_classes=0, **kwargs_timm)
     return red.eval().to(dispositivo)
 
 
