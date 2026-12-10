@@ -1,18 +1,19 @@
 id_exp,fecha,autor,modelo,descripcion,cv_6fold_emd,cv_logo_emd,lb_publico,lb_privado,notas
-exp_01,2026-12-09,Ricardo,MediaTrivial,Curva promedio de entrenamiento sin usar imagenes (linea base trivial),17.2033,17.8211,,,Referencia minima a vencer
-exp_02,2026-12-10,Ricardo,Ridge_alpha0.1,16 atributos fisicos (FFT + Laplaciano + rugosidad) en 60x60 mm con ppm_efectivo,7.3301,7.5999,,,Mejor alpha en 6-Fold CV (-57.4% error vs exp_01)
-exp_03,2026-12-10,Sebastian,MediaTrivial_replica,Replica independiente de exp_01 con iterar_logo_fotos y agregacion por muestra,,17.8527,,,Coincide con exp_01 (~17.8); valida el pipeline de Sebastian
-exp_04,2026-12-10,Sebastian,Ridge_alpha10,"236 atributos visuales por parches (color+LBP+Gabor+FFT, escala ppm comun)",,8.6015,,,"MAE=7.95; alpha=10 no tuneado"
-exp_05,2026-12-10,Sebastian,ElasticNet,Mismos 236 atributos; MultiOutputRegressor(ElasticNet),,8.0486,,,"MAE=7.43; alpha=1.0 l1_ratio=0.5; mejor modelo de Sebastian hasta ahora"
-exp_06,2026-12-10,Sebastian,RandomForest,Mismos 236 atributos; 400 arboles min_samples_leaf=2,,8.5687,,,"MAE=7.91"
-exp_07,2026-12-10,Sebastian,ExtraTrees,Mismos 236 atributos; 400 arboles min_samples_leaf=2,,8.1154,,,"MAE=7.49"
-exp_08,2026-12-10,Sebastian,Ablacion_gabor_fft,"Ridge a=10 sobre subset Gabor+FFT (textura pura, 64 dims)",,7.8911,,,"MAE=7.30; quita color y LBP del vector de 236"
-exp_09,2026-12-10,Sebastian,Ablacion_sin_color,Ridge a=10 sobre LBP+Gabor+FFT sin color (182 dims),,7.9701,,,"MAE=7.37"
-exp_10,2026-12-10,Sebastian,Ablacion_solo_color,Ridge a=10 sobre solo atributos de color (54 dims),,8.9254,,,"MAE=8.24; el color casi no aporta a granulometria"
-exp_11,2026-12-10,Sebastian,Combinado_16+236_ElasticNet,Concatena atributos de linea_base (16) + atributos.py (236) = 252 dims,,7.6648,,,"MAE=7.08; casi empata el 7.60 de exp_02 pero no lo supera"
-exp_12,2026-12-10,Sebastian,Combinado_16+236_Ridge_a0.1,Ridge a=0.1 sobre los 252 combinados,,13.0316,,,"Overfit: alpha pequeno con muchas dimensiones"
-exp_13,2026-12-10,Sebastian,Combinado_16+236_Ridge_a10,Ridge a=10 sobre los 252 combinados,,8.4328,,,"MAE=7.81"
-exp_14,2026-12-10,Sebastian,Ensamble_16+236,Promedio ponderado de curvas OOF: 0.7*Ridge(16 attrs de Ricardo) + 0.3*ElasticNet(236 attrs),,7.4609,,,"w=0.7 optimo en LOGO; PRIMER resultado de Sebastian que baja del baseline 7.60 de exp_02"
-exp_15,2026-12-10,Sebastian,Combinado_16+gaborfft,Ridge/ElasticNet sobre 16 attrs de Ricardo + solo Gabor+FFT (80 dims),,8.0107,,,"Mejor config: ridge a=10 EMD=8.01, elasticnet 8.29; reducir dims del combinado no ayuda"
-exp_16,2026-12-10,Sebastian,ElasticNet_grayworld,Mismos 236 atributos pero con balance_gris (gray-world) en preprocesamiento,,8.3751,,,"FALLO: la normalizacion de color destruye senal real del suelo y no arregla el domain shift"
-exp_17,2026-12-10,Sebastian,Ensamble_grayworld,0.8*Ridge16 + 0.2*ElasticNet236gris,,7.5980,,,"FALLO: el ensamble con atributos gray-world no mejora ni empata el ensamble normal (7.46)"
+exp_01,2026-12-09,Ricardo,MediaTrivial,Curva promedio de entrenamiento sin usar imagenes (linea base trivial),17.2033,17.8211,102.37237,83.60635,Lugar equivalente #901/1071 (top 84.1%) - referencia minima
+exp_02,2026-12-10,Ricardo,Ridge_alpha0.1,16 atributos fisicos (FFT + Laplaciano + rugosidad) en 60x60 mm con ppm_efectivo,7.3301,7.5999,70.25605,86.35029,Mejor en 6-Fold local pero sobreajusta camaras Android en privado (#918/1071)
+exp_03,2026-12-10,Ricardo,Ridge_alpha50,Mismos 16 atributos fisicos con regularizacion fuerte (alpha=50) para resistir cambio de camara,8.3419,8.4267,62.17831,75.68102,Mejora ambos LB vs exp_01 y exp_02 (#807/1071 - top 75.4%)
+exp_04,2026-12-10,Sebastian,MediaTrivial_replica,Replica independiente de exp_01 con iterar_logo_fotos y agregacion por muestra,,17.8527,,,Coincide con exp_01 (~17.8); valida el pipeline de Sebastian
+exp_05,2026-12-10,Sebastian,Ridge_alpha10,"236 atributos visuales por parches (color+LBP+Gabor+FFT, escala ppm comun)",,8.6015,,,"MAE=7.95; alpha=10 no tuneado"
+exp_06,2026-12-10,Sebastian,ElasticNet,Mismos 236 atributos; MultiOutputRegressor(ElasticNet),,8.0486,,,"MAE=7.43; alpha=1.0 l1_ratio=0.5; mejor modelo de Sebastian hasta ahora"
+exp_07,2026-12-10,Sebastian,RandomForest,Mismos 236 atributos; 400 arboles min_samples_leaf=2,,8.5687,,,"MAE=7.91"
+exp_08,2026-12-10,Sebastian,ExtraTrees,Mismos 236 atributos; 400 arboles min_samples_leaf=2,,8.1154,,,"MAE=7.49"
+exp_09,2026-12-10,Sebastian,Ablacion_gabor_fft,"Ridge a=10 sobre subset Gabor+FFT (textura pura, 64 dims)",,7.8911,,,"MAE=7.30; quita color y LBP del vector de 236"
+exp_10,2026-12-10,Sebastian,Ablacion_sin_color,Ridge a=10 sobre LBP+Gabor+FFT sin color (182 dims),,7.9701,,,"MAE=7.37"
+exp_11,2026-12-10,Sebastian,Ablacion_solo_color,Ridge a=10 sobre solo atributos de color (54 dims),,8.9254,,,"MAE=8.24; el color casi no aporta a granulometria"
+exp_12,2026-12-10,Sebastian,Combinado_16+236_ElasticNet,Concatena atributos de linea_base (16) + atributos.py (236) = 252 dims,,7.6648,,,"MAE=7.08; casi empata el 7.60 de exp_02 pero no lo supera"
+exp_13,2026-12-10,Sebastian,Combinado_16+236_Ridge_a0.1,Ridge a=0.1 sobre los 252 combinados,,13.0316,,,"Overfit: alpha pequeno con muchas dimensiones"
+exp_14,2026-12-10,Sebastian,Combinado_16+236_Ridge_a10,Ridge a=10 sobre los 252 combinados,,8.4328,,,"MAE=7.81"
+exp_15,2026-12-10,Sebastian,Ensamble_16+236,Promedio ponderado de curvas OOF: 0.7*Ridge(16 attrs de Ricardo) + 0.3*ElasticNet(236 attrs),,7.4609,,,"w=0.7 optimo en LOGO; PRIMER resultado de Sebastian que baja del baseline 7.60 de exp_02"
+exp_16,2026-12-10,Sebastian,Combinado_16+gaborfft,Ridge/ElasticNet sobre 16 attrs de Ricardo + solo Gabor+FFT (80 dims),,8.0107,,,"Mejor config: ridge a=10 EMD=8.01, elasticnet 8.29; reducir dims del combinado no ayuda"
+exp_17,2026-12-10,Sebastian,ElasticNet_grayworld,Mismos 236 atributos pero con balance_gris (gray-world) en preprocesamiento,,8.3751,,,"FALLO: la normalizacion de color destruye senal real del suelo y no arregla el domain shift"
+exp_18,2026-12-10,Sebastian,Ensamble_grayworld,0.8*Ridge16 + 0.2*ElasticNet236gris,,7.5980,,,"FALLO: el ensamble con atributos gray-world no mejora ni empata el ensamble normal (7.46)"
