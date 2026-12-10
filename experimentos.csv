@@ -1,0 +1,2 @@
+id_exp,fecha,autor,modelo,descripcion,cv_6fold_emd,cv_logo_emd,lb_publico,lb_privado,notas
+exp_01,2026-12-09,Ricardo,MediaTrivial,Curva promedio de entrenamiento sin usar imagenes (linea base trivial),17.2033,17.8211,,,Referencia minima a vencer
