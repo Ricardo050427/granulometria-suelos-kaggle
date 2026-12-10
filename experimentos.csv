@@ -1,3 +1,4 @@
 id_exp,fecha,autor,modelo,descripcion,cv_6fold_emd,cv_logo_emd,lb_publico,lb_privado,notas
-exp_01,2026-12-09,Ricardo,MediaTrivial,Curva promedio de entrenamiento sin usar imagenes (linea base trivial),17.2033,17.8211,,,Referencia minima a vencer
-exp_02,2026-12-10,Ricardo,Ridge_alpha0.1,16 atributos fisicos (FFT + Laplaciano + rugosidad) en 60x60 mm con ppm_efectivo,7.3301,7.5999,,,Mejor alpha en 6-Fold CV (-57.4% error vs exp_01)
+exp_01,2026-12-09,Ricardo,MediaTrivial,Curva promedio de entrenamiento sin usar imagenes (linea base trivial),17.2033,17.8211,102.37237,83.60635,Lugar equivalente #901/1071 (top 84.1%) - referencia minima
+exp_02,2026-12-10,Ricardo,Ridge_alpha0.1,16 atributos fisicos (FFT + Laplaciano + rugosidad) en 60x60 mm con ppm_efectivo,7.3301,7.5999,70.25605,86.35029,Mejor en 6-Fold local pero sobreajusta camaras Android en privado (#918/1071)
+exp_03,2026-12-10,Ricardo,Ridge_alpha50,Mismos 16 atributos fisicos con regularizacion fuerte (alpha=50) para resistir cambio de camara,8.3419,8.4267,62.17831,75.68102,Mejora ambos LB vs exp_01 y exp_02 (#807/1071 - top 75.4%)
