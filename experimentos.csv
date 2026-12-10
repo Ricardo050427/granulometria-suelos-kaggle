@@ -1,6 +1,8 @@
-fecha,modelo,validacion,emd,mae,notas
-2026-12-10,linea_base_trivial,logo_24,17.8527,,curva promedio de train predicha para todas las muestras
-2026-12-10,ridge,logo_24,8.6015,7.9546,"alpha=10, StandardScaler, atributos v1 (236)"
-2026-12-10,elasticnet,logo_24,8.0486,7.4342,"alpha=1.0, l1_ratio=0.5, MultiOutputRegressor, atributos v1"
-2026-12-10,random_forest,logo_24,8.5687,7.9093,"400 arboles, min_samples_leaf=2, atributos v1"
-2026-12-10,extra_trees,logo_24,8.1154,7.4915,"400 arboles, min_samples_leaf=2, atributos v1"
+id_exp,fecha,autor,modelo,descripcion,cv_6fold_emd,cv_logo_emd,lb_publico,lb_privado,notas
+exp_01,2026-12-09,Ricardo,MediaTrivial,Curva promedio de entrenamiento sin usar imagenes (linea base trivial),17.2033,17.8211,,,Referencia minima a vencer
+exp_02,2026-12-10,Ricardo,Ridge_alpha0.1,16 atributos fisicos (FFT + Laplaciano + rugosidad) en 60x60 mm con ppm_efectivo,7.3301,7.5999,,,Mejor alpha en 6-Fold CV (-57.4% error vs exp_01)
+exp_03,2026-12-10,Sebastian,MediaTrivial_replica,Replica independiente de exp_01 con iterar_logo_fotos y agregacion por muestra,,17.8527,,,Coincide con exp_01 (~17.8); valida el pipeline de Sebastian
+exp_04,2026-12-10,Sebastian,Ridge_alpha10,236 atributos visuales por parches (color+LBP+Gabor+FFT, escala ppm comun),,8.6015,,,"MAE=7.95; alpha=10 no tuneado"
+exp_05,2026-12-10,Sebastian,ElasticNet,Mismos 236 atributos; MultiOutputRegressor(ElasticNet),,8.0486,,,"MAE=7.43; alpha=1.0 l1_ratio=0.5; mejor modelo de Sebastian hasta ahora"
+exp_06,2026-12-10,Sebastian,RandomForest,Mismos 236 atributos; 400 arboles min_samples_leaf=2,,8.5687,,,"MAE=7.91"
+exp_07,2026-12-10,Sebastian,ExtraTrees,Mismos 236 atributos; 400 arboles min_samples_leaf=2,,8.1154,,,"MAE=7.49"
