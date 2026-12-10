@@ -50,6 +50,9 @@ El mejor resultado se obtuvo en [libretas/04-envio-final.ipynb](libretas/04-envi
 | `submission_iter3_blend_2dinov2` | `54.10377` | `62.56568` | Top 50% |
 | **`submission_iter5_norm_blend` (Final)** | **`49.57215`** | **`62.95580`** | **`#479 / 1071` (top 44.7%)** |
 
+![Envío final en Kaggle](leaderboard/envio_final.png)
+
+![Posición equivalente en el Private Leaderboard](leaderboard/posicion_privada.png)
 
 ## 7. Cómo reproducirlo
 ```bash
