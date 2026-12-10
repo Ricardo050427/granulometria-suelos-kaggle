@@ -234,6 +234,14 @@ def elegir_dispositivo() -> torch.device:
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
+def tipo_precision_mixta() -> torch.dtype:
+    """bfloat16 si la GPU lo soporta (Ampere en adelante: mi 3050 Ti, L4, A100).
+    Las T4 de Colab no lo soportan, ahí uso float16 (con GradScaler al entrenar)."""
+    if torch.cuda.is_available() and torch.cuda.is_bf16_supported():
+        return torch.bfloat16
+    return torch.float16
+
+
 def crear_extractor(nombre: str = "convnext_tiny.fb_in22k", dispositivo: torch.device | None = None, **kwargs_timm):
     """Carga una red preentrenada de timm sin su capa de clasificación (num_classes=0).
 
@@ -376,18 +384,22 @@ def entrenar_modelo(
     )
     perdida = PerdidaEMD().to(dispositivo)
     usar_amp = dispositivo.type == "cuda"
+    tipo_amp = tipo_precision_mixta()
+    # con float16 los gradientes chicos se vuelven cero; el GradScaler lo evita
+    escalador = torch.amp.GradScaler("cuda", enabled=usar_amp and tipo_amp == torch.float16)
 
     for ep in range(epocas):
         modelo.train()
         total = 0.0
         for x, y, _ in dl:
             x, y = x.to(dispositivo), y.to(dispositivo)
-            with torch.autocast(dispositivo.type, dtype=torch.bfloat16, enabled=usar_amp):
+            with torch.autocast(dispositivo.type, dtype=tipo_amp, enabled=usar_amp):
                 pred = modelo(x)
             loss = perdida(pred.float(), y)
             opt.zero_grad()
-            loss.backward()
-            opt.step()
+            escalador.scale(loss).backward()
+            escalador.step(opt)
+            escalador.update()
             sched.step()
             total += loss.item() * len(x)
         if verbose:
@@ -404,7 +416,7 @@ def predecir_fotos(modelo: ModeloCurva, catalogo: pd.DataFrame, max_parches: int
     for r in catalogo.itertuples():
         img = cargar_foto_escala_fisica(r.ruta, r.ppm_efectivo)
         x = torch.stack([tf(p) for p in rejilla_parches(img, max_parches=max_parches)]).to(dispositivo)
-        with torch.autocast(dispositivo.type, dtype=torch.bfloat16, enabled=dispositivo.type == "cuda"):
+        with torch.autocast(dispositivo.type, dtype=tipo_precision_mixta(), enabled=dispositivo.type == "cuda"):
             p = modelo(x).float()
             if tta:
                 p = (p + modelo(x.flip(-1)).float() + modelo(x.flip(-2)).float()) / 3
