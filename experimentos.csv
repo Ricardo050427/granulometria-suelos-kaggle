@@ -12,3 +12,5 @@ exp_10,2026-12-10,Sebastian,Ablacion_solo_color,Ridge a=10 sobre solo atributos 
 exp_11,2026-12-10,Sebastian,Combinado_16+236_ElasticNet,Concatena atributos de linea_base (16) + atributos.py (236) = 252 dims,,7.6648,,,"MAE=7.08; casi empata el 7.60 de exp_02 pero no lo supera"
 exp_12,2026-12-10,Sebastian,Combinado_16+236_Ridge_a0.1,Ridge a=0.1 sobre los 252 combinados,,13.0316,,,"Overfit: alpha pequeno con muchas dimensiones"
 exp_13,2026-12-10,Sebastian,Combinado_16+236_Ridge_a10,Ridge a=10 sobre los 252 combinados,,8.4328,,,"MAE=7.81"
+exp_14,2026-12-10,Sebastian,Ensamble_16+236,Promedio ponderado de curvas OOF: 0.7*Ridge(16 attrs de Ricardo) + 0.3*ElasticNet(236 attrs),,7.4609,,,"w=0.7 optimo en LOGO; PRIMER resultado de Sebastian que baja del baseline 7.60 de exp_02"
+exp_15,2026-12-10,Sebastian,Combinado_16+gaborfft,Ridge/ElasticNet sobre 16 attrs de Ricardo + solo Gabor+FFT (80 dims),,8.0107,,,"Mejor config: ridge a=10 EMD=8.01, elasticnet 8.29; reducir dims del combinado no ayuda"
