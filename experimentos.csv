@@ -1,0 +1,10 @@
+fecha,autor,modelo,validacion,parametros,emd,notas
+2026-12-09,Kevin,curva promedio (referencia),LOGO 24 muestras,-,17.821,la curva promedio de las muestras de train; la saque solo para comparar mientras sale la linea base oficial
+2026-12-09,Kevin,convnext_tiny congelada + ridge,LOGO 24 muestras,alpha=1000,7.880,embedding promedio de 16 parches por foto con tta de volteos; fotos a 4.5 px/mm
+2026-12-09,Kevin,resnet50 congelada + ridge,LOGO 24 muestras,alpha=1000,7.842,la mejor en LOGO pero casi igual que convnext
+2026-12-09,Kevin,convnext_small congelada + ridge,LOGO 24 muestras,alpha=1000,7.865,mas lenta que tiny y no mejora
+2026-12-09,Kevin,dinov2 vit_small congelada + ridge,LOGO 24 muestras,alpha=1000,8.312,peor que las convolucionales
+2026-12-09,Kevin,efficientnet_b0 congelada + ridge,LOGO 24 muestras,alpha=1000,8.508,la peor de las que probe
+2026-12-09,Kevin,convnext_tiny congelada + ridge,cruce de camara (Mot->Sam / Sam->Mot),alpha=1000,10.38 / 9.01,al cambiar de camara empeora ~2 puntos; en prueba todo es iPhone asi que esto preocupa
+2026-12-09,Kevin,resnet50 congelada + ridge,cruce de camara (Mot->Sam / Sam->Mot),alpha=300,8.37 / 9.45,la que mejor aguanta el cambio de camara
+2026-12-09,Kevin,convnext_small congelada + ridge,cruce de camara (Mot->Sam / Sam->Mot),alpha=1000,9.30 / 8.79,
