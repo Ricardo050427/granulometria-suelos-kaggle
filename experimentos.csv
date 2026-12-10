@@ -1,0 +1,6 @@
+fecha,modelo,validacion,emd,mae,notas
+2026-12-10,linea_base_trivial,logo_24,17.8527,,curva promedio de train predicha para todas las muestras
+2026-12-10,ridge,logo_24,8.6015,7.9546,"alpha=10, StandardScaler, atributos v1 (236)"
+2026-12-10,elasticnet,logo_24,8.0486,7.4342,"alpha=1.0, l1_ratio=0.5, MultiOutputRegressor, atributos v1"
+2026-12-10,random_forest,logo_24,8.5687,7.9093,"400 arboles, min_samples_leaf=2, atributos v1"
+2026-12-10,extra_trees,logo_24,8.1154,7.4915,"400 arboles, min_samples_leaf=2, atributos v1"
