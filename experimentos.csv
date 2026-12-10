@@ -8,3 +8,4 @@ fecha,autor,modelo,validacion,parametros,emd,notas
 2026-12-09,Kevin,convnext_tiny congelada + ridge,cruce de camara (Mot->Sam / Sam->Mot),alpha=1000,10.38 / 9.01,al cambiar de camara empeora ~2 puntos; en prueba todo es iPhone asi que esto preocupa
 2026-12-09,Kevin,resnet50 congelada + ridge,cruce de camara (Mot->Sam / Sam->Mot),alpha=300,8.37 / 9.45,la que mejor aguanta el cambio de camara
 2026-12-09,Kevin,convnext_small congelada + ridge,cruce de camara (Mot->Sam / Sam->Mot),alpha=1000,9.30 / 8.79,
+2026-12-09,Kevin,resnet50 congelada + ridge (envio de prueba),kaggle public / private (escala 0-500),alpha=1000 entrenado con las 24 muestras,60.28 / 69.00,OJO esta en escala de kaggle (5 veces la de src/metricas.py). En LOGO daba 39.2 en esa escala asi que con fotos de iphone empeora 1.5-1.75 veces
