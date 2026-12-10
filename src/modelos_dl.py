@@ -254,3 +254,126 @@ def evaluar_ridge_congelado(
         emd, _ = agregar_y_evaluar_por_muestra(cat["sample_id"], preds, etiquetas)
         resultados.append({"alpha": alpha, "emd_logo": emd})
     return pd.DataFrame(resultados)
+
+
+# ---------------------------------------------------------------------------
+# Opción 2: fine-tuning de la red completa con pérdida EMD
+# ---------------------------------------------------------------------------
+
+class ModeloCurva(torch.nn.Module):
+    """Red preentrenada (timm) + CabezaCurva. Sale la curva en fracción [0, 1]."""
+
+    def __init__(self, nombre: str = "convnext_tiny.fb_in22k", dropout: float = 0.3, pretrained: bool = True):
+        super().__init__()
+        import timm
+
+        self.red = timm.create_model(nombre, pretrained=pretrained, num_classes=0)
+        self.cabeza = CabezaCurva(self.red.num_features, dropout=dropout)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.cabeza(self.red(x))
+
+
+def entrenar_modelo(
+    catalogo: pd.DataFrame,
+    etiquetas: pd.DataFrame,
+    nombre: str = "convnext_tiny.fb_in22k",
+    epocas: int = 15,
+    parches_por_foto: int = 8,
+    tam_lote: int = 16,
+    lr_red: float = 2e-5,
+    lr_cabeza: float = 1e-3,
+    peso_decay: float = 0.05,
+    semilla: int = 42,
+    verbose: bool = True,
+) -> ModeloCurva:
+    """Entrena un modelo con las fotos del catálogo que le paso (ya filtradas por fold).
+
+    La red usa un learning rate mucho más chico que la cabeza para no "olvidar"
+    lo que aprendió en ImageNet (con 24 muestras es muy fácil arruinarla).
+    """
+    from torch.utils.data import DataLoader
+
+    from src.config import fijar_semillas
+
+    fijar_semillas(semilla)
+    torch.manual_seed(semilla)
+    dispositivo = elegir_dispositivo()
+
+    ds = ParchesSuelo(catalogo, etiquetas, parches_por_foto=parches_por_foto)
+    dl = DataLoader(ds, batch_size=tam_lote, shuffle=True, drop_last=len(ds) > tam_lote)
+
+    modelo = ModeloCurva(nombre).to(dispositivo)
+    opt = torch.optim.AdamW(
+        [
+            {"params": modelo.red.parameters(), "lr": lr_red},
+            {"params": modelo.cabeza.parameters(), "lr": lr_cabeza},
+        ],
+        weight_decay=peso_decay,
+    )
+    sched = torch.optim.lr_scheduler.OneCycleLR(
+        opt, max_lr=[lr_red, lr_cabeza], total_steps=epocas * len(dl), pct_start=0.1
+    )
+    perdida = PerdidaEMD().to(dispositivo)
+    usar_amp = dispositivo.type == "cuda"
+
+    for ep in range(epocas):
+        modelo.train()
+        total = 0.0
+        for x, y, _ in dl:
+            x, y = x.to(dispositivo), y.to(dispositivo)
+            with torch.autocast(dispositivo.type, dtype=torch.bfloat16, enabled=usar_amp):
+                pred = modelo(x)
+            loss = perdida(pred.float(), y)
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+            sched.step()
+            total += loss.item() * len(x)
+        if verbose:
+            print(f"  época {ep + 1}/{epocas}  EMD train (parches) = {total / len(ds):.3f}")
+    return modelo.eval()
+
+
+@torch.no_grad()
+def predecir_fotos(modelo: ModeloCurva, catalogo: pd.DataFrame, max_parches: int = 16, tta: bool = True) -> np.ndarray:
+    """Curva predicha por foto en escala 0-100 (promedio de la rejilla de parches)."""
+    dispositivo = next(modelo.parameters()).device
+    tf = transformaciones_evaluacion()
+    salida = []
+    for r in catalogo.itertuples():
+        img = cargar_foto_escala_fisica(r.ruta, r.ppm_efectivo)
+        x = torch.stack([tf(p) for p in rejilla_parches(img, max_parches=max_parches)]).to(dispositivo)
+        with torch.autocast(dispositivo.type, dtype=torch.bfloat16, enabled=dispositivo.type == "cuda"):
+            p = modelo(x).float()
+            if tta:
+                p = (p + modelo(x.flip(-1)).float() + modelo(x.flip(-2)).float()) / 3
+        salida.append(100.0 * p.mean(0).cpu().numpy())
+    return np.stack(salida)
+
+
+def validar_finetuning(
+    catalogo: pd.DataFrame,
+    etiquetas: pd.DataFrame,
+    n_splits: int = 6,
+    **kwargs_entrenar,
+) -> tuple[float, np.ndarray]:
+    """Validación cruzada por grupos (iterar_folds_fotos de Ricardo) para el fine-tuning.
+
+    Uso 6 folds y no LOGO porque entrenar 24 redes tarda demasiado.
+    Regresa la EMD fuera de fold y las predicciones por foto (sirven luego para el ensamble).
+    """
+    from src.validacion import agregar_y_evaluar_por_muestra, iterar_folds_fotos
+
+    cat = catalogo.reset_index(drop=True)
+    preds = np.zeros((len(cat), len(COLUMNAS_TAMICES)))
+    for fold, idx_tr, idx_va in iterar_folds_fotos(cat, etiquetas, n_splits=n_splits):
+        print(f"fold {fold}: {len(idx_tr)} fotos train, {len(idx_va)} fotos val")
+        modelo = entrenar_modelo(cat.iloc[idx_tr], etiquetas, **kwargs_entrenar)
+        preds[idx_va] = predecir_fotos(modelo, cat.iloc[idx_va])
+        del modelo
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    emd, _ = agregar_y_evaluar_por_muestra(cat["sample_id"], preds, etiquetas)
+    print(f"EMD validación ({n_splits} folds): {emd:.3f}")
+    return emd, preds
