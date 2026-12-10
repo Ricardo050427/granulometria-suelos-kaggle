@@ -111,11 +111,12 @@ def atributos_foto(
     ruta: Path,
     tabla: pd.DataFrame | None = None,
     ppm_destino: float | None = None,
+    gris: bool = False,
 ) -> tuple[np.ndarray, dict]:
     """Vector de atributos de una foto (media y std de parches) + metadatos."""
     tabla = tabla if tabla is not None else cargar_tabla_ppm()
     kwargs = {"ppm_destino": ppm_destino} if ppm_destino is not None else {}
-    arr, info = preprocesar_foto(Path(ruta), tabla, **kwargs)
+    arr, info = preprocesar_foto(Path(ruta), tabla, gris=gris, **kwargs)
     X = atributos_parches(arr)
     if X.size == 0:
         raise ValueError(f"La foto {ruta} no produce ningún parche ({arr.shape}).")

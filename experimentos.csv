@@ -14,3 +14,5 @@ exp_12,2026-12-10,Sebastian,Combinado_16+236_Ridge_a0.1,Ridge a=0.1 sobre los 25
 exp_13,2026-12-10,Sebastian,Combinado_16+236_Ridge_a10,Ridge a=10 sobre los 252 combinados,,8.4328,,,"MAE=7.81"
 exp_14,2026-12-10,Sebastian,Ensamble_16+236,Promedio ponderado de curvas OOF: 0.7*Ridge(16 attrs de Ricardo) + 0.3*ElasticNet(236 attrs),,7.4609,,,"w=0.7 optimo en LOGO; PRIMER resultado de Sebastian que baja del baseline 7.60 de exp_02"
 exp_15,2026-12-10,Sebastian,Combinado_16+gaborfft,Ridge/ElasticNet sobre 16 attrs de Ricardo + solo Gabor+FFT (80 dims),,8.0107,,,"Mejor config: ridge a=10 EMD=8.01, elasticnet 8.29; reducir dims del combinado no ayuda"
+exp_16,2026-12-10,Sebastian,ElasticNet_grayworld,Mismos 236 atributos pero con balance_gris (gray-world) en preprocesamiento,,8.3751,,,"FALLO: la normalizacion de color destruye senal real del suelo y no arregla el domain shift"
+exp_17,2026-12-10,Sebastian,Ensamble_grayworld,0.8*Ridge16 + 0.2*ElasticNet236gris,,7.5980,,,"FALLO: el ensamble con atributos gray-world no mejora ni empata el ensamble normal (7.46)"
