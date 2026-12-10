@@ -172,3 +172,85 @@ class PerdidaEMD(torch.nn.Module):
 
     def forward(self, pred: torch.Tensor, real: torch.Tensor) -> torch.Tensor:
         return 100.0 * ((pred - real).abs() * self.pesos).sum(dim=-1).mean()
+
+
+# ---------------------------------------------------------------------------
+# Opción 1: red congelada como extractor de atributos + Ridge
+# ---------------------------------------------------------------------------
+# Con solo 24 muestras, entrenar toda la red es fácil que se sobreajuste.
+# Lo primero que pruebo es dejar la red fija, sacar un vector por foto y
+# ponerle encima un modelo lineal regularizado.
+
+def elegir_dispositivo() -> torch.device:
+    return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+
+def crear_extractor(nombre: str = "convnext_tiny.fb_in22k", dispositivo: torch.device | None = None):
+    """Carga una red preentrenada de timm sin su capa de clasificación (num_classes=0)."""
+    import timm
+
+    dispositivo = dispositivo or elegir_dispositivo()
+    red = timm.create_model(nombre, pretrained=True, num_classes=0)
+    return red.eval().to(dispositivo)
+
+
+@torch.no_grad()
+def extraer_embeddings(
+    catalogo: pd.DataFrame,
+    extractor: torch.nn.Module,
+    max_parches: int = 16,
+    tta: bool = True,
+    tam_lote: int = 32,
+) -> np.ndarray:
+    """Un vector por foto: promedio de los embeddings de sus parches.
+
+    Con tta=True también paso cada parche volteado y lo promedio (ayuda un poco
+    a que el vector no dependa de la orientación de la foto).
+    """
+    dispositivo = next(extractor.parameters()).device
+    tf = transformaciones_evaluacion()
+    salida = []
+    for r in catalogo.itertuples():
+        img = cargar_foto_escala_fisica(r.ruta, r.ppm_efectivo)
+        x = torch.stack([tf(p) for p in rejilla_parches(img, max_parches=max_parches)])
+        vecs = []
+        for i in range(0, len(x), tam_lote):
+            lote = x[i:i + tam_lote].to(dispositivo)
+            v = extractor(lote)
+            if tta:
+                v = (v + extractor(lote.flip(-1)) + extractor(lote.flip(-2))) / 3
+            vecs.append(v.float().cpu())
+        salida.append(torch.cat(vecs).mean(0).numpy())
+    return np.stack(salida)
+
+
+def evaluar_ridge_congelado(
+    embeddings: np.ndarray,
+    catalogo: pd.DataFrame,
+    etiquetas: pd.DataFrame,
+    alphas: tuple[float, ...] = (1, 10, 100, 1000),
+) -> pd.DataFrame:
+    """Ridge sobre los embeddings, validado con LOGO por muestra (src/validacion.py).
+
+    Regresa la EMD de validación para cada alpha. Las predicciones de las fotos
+    de una muestra se promedian antes de medir, igual que en la evaluación oficial.
+    """
+    from sklearn.linear_model import Ridge
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    from src.validacion import agregar_y_evaluar_por_muestra, iterar_logo_fotos
+
+    cat = catalogo.reset_index(drop=True)
+    Y = etiquetas.set_index("sample_id").loc[cat["sample_id"], COLUMNAS_TAMICES].to_numpy(dtype=float)
+
+    resultados = []
+    for alpha in alphas:
+        preds = np.zeros_like(Y)
+        for _, idx_tr, idx_va in iterar_logo_fotos(cat):
+            modelo = make_pipeline(StandardScaler(), Ridge(alpha=alpha))
+            modelo.fit(embeddings[idx_tr], Y[idx_tr])
+            preds[idx_va] = modelo.predict(embeddings[idx_va])
+        emd, _ = agregar_y_evaluar_por_muestra(cat["sample_id"], preds, etiquetas)
+        resultados.append({"alpha": alpha, "emd_logo": emd})
+    return pd.DataFrame(resultados)
