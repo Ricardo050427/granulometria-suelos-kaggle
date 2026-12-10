@@ -1,4 +1,4 @@
-# Hallazgos — Rama de modelos clásicos (Sebastian)
+# Hallazgos — Rama de modelos clásicos 
 
 ## Qué se hizo
 
