@@ -128,3 +128,47 @@ class ParchesSuelo(Dataset):
         if self.curvas is None:
             return parche, i_foto
         return parche, self.curvas[i_foto], i_foto
+
+
+# ---------------------------------------------------------------------------
+# Cabeza monótona y pérdida EMD
+# ---------------------------------------------------------------------------
+
+class CabezaCurva(torch.nn.Module):
+    """Convierte un vector de atributos en una curva acumulada válida.
+
+    En vez de predecir los 11 valores directo, predigo cuánto suelo cae en cada
+    "escalón" (softmax, suman 1) y hago la suma acumulada. Así la curva siempre
+    es creciente, está en [0, 1] y el último tamiz (200 mm) da exactamente 1,
+    sin tener que corregirla después.
+    """
+
+    def __init__(self, dim_entrada: int, n_tamices: int = len(COLUMNAS_TAMICES), dropout: float = 0.3):
+        super().__init__()
+        self.capa = torch.nn.Sequential(torch.nn.Dropout(dropout), torch.nn.Linear(dim_entrada, n_tamices))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return torch.cumsum(torch.softmax(self.capa(x), dim=-1), dim=-1)
+
+
+class PerdidaEMD(torch.nn.Module):
+    """La misma EMD de src/metricas.py pero en torch, para poder entrenar con ella.
+
+    Área trapezoidal de |F_real - F_pred| sobre log10(mm), dividida entre el rango.
+    Las curvas entran en fracción [0, 1]; multiplico por 100 para que el número
+    salga en la misma escala que la métrica oficial.
+    """
+
+    def __init__(self):
+        super().__init__()
+        from src.metricas import LOG_TAMICES, RANGO_LOG
+
+        dx = np.diff(LOG_TAMICES) / RANGO_LOG
+        # pesos del trapecio: cada punto pesa la mitad de sus intervalos vecinos
+        w = np.zeros(len(LOG_TAMICES))
+        w[:-1] += dx / 2
+        w[1:] += dx / 2
+        self.register_buffer("pesos", torch.tensor(w, dtype=torch.float32))
+
+    def forward(self, pred: torch.Tensor, real: torch.Tensor) -> torch.Tensor:
+        return 100.0 * ((pred - real).abs() * self.pesos).sum(dim=-1).mean()
