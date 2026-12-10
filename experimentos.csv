@@ -1,2 +1,3 @@
 id_exp,fecha,autor,modelo,descripcion,cv_6fold_emd,cv_logo_emd,lb_publico,lb_privado,notas
 exp_01,2026-12-09,Ricardo,MediaTrivial,Curva promedio de entrenamiento sin usar imagenes (linea base trivial),17.2033,17.8211,,,Referencia minima a vencer
+exp_02,2026-12-10,Ricardo,Ridge_alpha0.1,16 atributos fisicos (FFT + Laplaciano + rugosidad) en 60x60 mm con ppm_efectivo,7.3301,7.5999,,,Mejor alpha en 6-Fold CV (-57.4% error vs exp_01)
